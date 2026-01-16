@@ -29,8 +29,8 @@ from ai_lead_pool.utils import DataExporter
 import os
 from dotenv import load_dotenv
 
-# Carica variabili ambiente
-load_dotenv()
+# Carica variabili ambiente dal file .env nella root del progetto
+load_dotenv(Path(__file__).parent.parent / '.env')
 
 # Configurazione Flask
 app = Flask(__name__, static_folder='static', static_url_path='/static')
