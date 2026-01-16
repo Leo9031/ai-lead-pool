@@ -1,0 +1,13 @@
+{
+  "date": "2026-01-16",
+  "groq": {
+    "daily": 31,
+    "last_minute": 0,
+    "minute_start": "2026-01-16T12:20:32.011262"
+  },
+  "duckduckgo": {
+    "daily": 42,
+    "last_minute": 0,
+    "minute_start": "2026-01-16T12:20:32.011870"
+  }
+}

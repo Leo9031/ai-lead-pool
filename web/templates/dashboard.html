@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Lead Pool - Dashboard</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    
+    <!-- SVG Displacement Filter for Glass Effect -->
+    <svg style="display: none;">
+        <filter id="displacementFilter">
+            <feTurbulence 
+                type="turbulence" 
+                baseFrequency="0.018" 
+                numOctaves="1" 
+                result="turbulence" 
+            />
+            <feDisplacementMap 
+                in="SourceGraphic"
+                in2="turbulence"    
+                scale="10" 
+                xChannelSelector="R" 
+                yChannelSelector="G" 
+            />
+        </filter>
+    </svg>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Light Mode - Glass Card */
+            --primary: #1d1d1f;
+            --accent: #007AFF;
+            --accent-secondary: #5856D6;
+            --success: #34c759;
+            --warning: #ff9500;
+            --danger: #ff3b30;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.8);
+            --text-tertiary: rgba(255, 255, 255, 0.5);
+            
+            /* Glass Card Variables - iOS optimized */
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-bg-hover: rgba(255, 255, 255, 0.15);
+            --glass-bg-strong: rgba(255, 255, 255, 0.2);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-border-subtle: rgba(255, 255, 255, 0.1);
+            --glass-inset-shadow: inset 6px 6px 0px -6px rgba(255, 255, 255, 0.7), inset 0 0 8px 1px rgba(255, 255, 255, 0.7);
+            --glass-drop-shadow: drop-shadow(-8px -10px 46px rgba(0, 0, 0, 0.37));
+            
+            --card-radius: 28px;
+            --btn-radius: 14px;
+            --input-radius: 14px;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Mode - Glass Card */
+            --primary: #ffffff;
+            --accent: #0A84FF;
+            --accent-secondary: #5E5CE6;
+            --success: #30d158;
+            --warning: #ff9f0a;
+            --danger: #ff453a;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-tertiary: rgba(255, 255, 255, 0.4);
+            
+            /* Dark Glass */
+            --glass-bg: rgba(0, 0, 0, 0.3);
+            --glass-bg-hover: rgba(0, 0, 0, 0.4);
+            --glass-bg-strong: rgba(0, 0, 0, 0.5);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --glass-border-subtle: rgba(255, 255, 255, 0.08);
+            --glass-inset-shadow: inset 6px 6px 0px -6px rgba(255, 255, 255, 0.3), inset 0 0 8px 1px rgba(255, 255, 255, 0.3);
+            --glass-drop-shadow: drop-shadow(-8px -10px 46px rgba(0, 0, 0, 0.6));
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow-x: hidden;
+            /* Background Image with fallback gradient */
+            background: 
+                url('/static/images/bg.jpg') center center / cover no-repeat fixed,
+                linear-gradient(135deg, #1a3a5c 0%, #2d6a8a 30%, #4a9ec5 60%, #87ceeb 100%);
+            background-color: #1a3a5c;
+        }
+
+        [data-theme="dark"] body {
+            background: 
+                url('/static/images/bg.jpg') center center / cover no-repeat fixed,
+                linear-gradient(135deg, #0a1628 0%, #162d50 30%, #1e3a5f 60%, #2a4a6e 100%);
+            background-color: #0a1628;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.4) 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Glass Card - Core Style (iOS Optimized) */
+        .glass-card {
+            position: relative;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--card-radius);
+            padding: 20px;
+            transition: all 0.2s ease-in-out;
+            overflow: hidden;
+            filter: var(--glass-drop-shadow);
+            backdrop-filter: brightness(1.1) blur(0px) url(#displacementFilter);
+            -webkit-backdrop-filter: brightness(1.1) blur(0px) url(#displacementFilter);
+            /* iOS specific improvements */
+            -webkit-transform: translate3d(0, 0, 0);
+            transform: translate3d(0, 0, 0);
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            -webkit-perspective: 1000px;
+            perspective: 1000px;
+            /* Additional iOS fixes */
+            -webkit-overflow-scrolling: touch;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            /* Performance */
+            will-change: transform, backdrop-filter;
+            -webkit-will-change: transform, -webkit-backdrop-filter;
+            isolation: isolate;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: var(--card-radius);
+            box-shadow: var(--glass-inset-shadow);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .glass-card > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .glass-card:hover {
+            background: var(--glass-bg-hover);
+            transform: translate3d(0, -2px, 0);
+        }
+
+        /* iOS Safari Fixes */
+        @supports (-webkit-backdrop-filter: none) {
+            .glass-card {
+                -webkit-backdrop-filter: brightness(1.1) blur(0px);
+                backdrop-filter: brightness(1.1) blur(0px);
+            }
+        }
+
+        /* iOS Touch Improvements */
+        @media (max-width: 768px) {
+            .glass-card {
+                min-height: 44px;
+                -webkit-tap-highlight-color: transparent;
+                will-change: transform;
+                -webkit-will-change: transform;
+            }
+        }
+
+        /* Header - Glass Card Style */
+        .header {
+            position: relative;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--card-radius);
+            padding: 16px 28px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            filter: var(--glass-drop-shadow);
+            backdrop-filter: brightness(1.1) blur(0px) url(#displacementFilter);
+            -webkit-backdrop-filter: brightness(1.1) blur(0px) url(#displacementFilter);
+            -webkit-transform: translate3d(0, 0, 0);
+            transform: translate3d(0, 0, 0);
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: var(--card-radius);
+            box-shadow: var(--glass-inset-shadow);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header h1 .logo {
+            width: 36px;
+            height: 36px;
+            background: var(--glass-bg-strong);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 
+                0 2px 8px rgba(0, 0, 0, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Liquid Theme Toggle */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid var(--glass-border);
+            box-shadow: 
+                0 4px 16px rgba(0, 0, 0, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+
+        .theme-toggle:hover {
+            background: var(--glass-bg-hover);
+            transform: scale(1.02);
+            box-shadow: 
+                0 8px 24px rgba(0, 0, 0, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+
+        .theme-toggle-track {
+            width: 44px;
+            height: 24px;
+            background: linear-gradient(135deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.1) 100%);
+            border-radius: 12px;
+            position: relative;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .theme-toggle-thumb {
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, #fff 0%, #f0f0f0 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 
+                0 2px 8px rgba(0, 0, 0, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+        }
+
+        [data-theme="dark"] .theme-toggle-track {
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.1) 100%);
+        }
+
+        [data-theme="dark"] .theme-toggle-thumb {
+            left: 22px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+            box-shadow: 
+                0 2px 8px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .theme-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            opacity: 0.8;
+        }
+
+        /* Liquid Status Badge */
+        .status-badge {
+            padding: 8px 18px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 12px;
+            letter-spacing: 0.02em;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(20px);
+        }
+
+        .status-badge.idle {
+            background: var(--glass-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--glass-border);
+            box-shadow: 
+                0 4px 16px rgba(0, 0, 0, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+
+        .status-badge.running {
+            background: linear-gradient(135deg, rgba(52, 199, 89, 0.9) 0%, rgba(48, 209, 88, 0.8) 100%);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 
+                0 4px 20px rgba(52, 199, 89, 0.4),
+                0 0 40px rgba(52, 199, 89, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 4px 20px rgba(52, 199, 89, 0.4), 0 0 40px rgba(52, 199, 89, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+            50% { box-shadow: 0 4px 30px rgba(52, 199, 89, 0.6), 0 0 60px rgba(52, 199, 89, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .status-badge.running .status-dot {
+            animation: blink 1.5s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.9); }
+        }
+
+        /* Main Layout */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr 360px;
+            gap: 20px;
+            height: calc(100vh - 120px);
+        }
+
+        /* Agents Panel - Glass Card Style */
+        .agents-panel {
+            position: relative;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--card-radius);
+            padding: 24px;
+            overflow-y: auto;
+            filter: var(--glass-drop-shadow);
+            backdrop-filter: brightness(1.1) blur(0px) url(#displacementFilter);
+            -webkit-backdrop-filter: brightness(1.1) blur(0px) url(#displacementFilter);
+            -webkit-transform: translate3d(0, 0, 0);
+            transform: translate3d(0, 0, 0);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .agents-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: var(--card-radius);
+            box-shadow: var(--glass-inset-shadow);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .agents-panel h2 {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Agent Card - Glass Card Mini */
+        .agent-card {
+            position: relative;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border-subtle);
+            border-radius: 20px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            overflow: hidden;
+            filter: drop-shadow(-4px -5px 20px rgba(0, 0, 0, 0.2));
+            -webkit-transform: translate3d(0, 0, 0);
+            transform: translate3d(0, 0, 0);
+        }
+
+        .agent-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 20px;
+            box-shadow: inset 4px 4px 0px -4px rgba(255, 255, 255, 0.5), inset 0 0 6px 1px rgba(255, 255, 255, 0.5);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .agent-card > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .agent-card:hover {
+            transform: translate3d(0, -3px, 0) scale(1.01);
+            background: var(--glass-bg-hover);
+            border-color: var(--glass-border);
+        }
+
+        .agent-card.active {
+            border-color: var(--accent);
+            background: var(--glass-bg-hover);
+            box-shadow: 0 0 20px rgba(0, 122, 255, 0.3);
+        }
+
+        .agent-card.working {
+            border-color: var(--success);
+            background: rgba(52, 199, 89, 0.15);
+            animation: cardPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes cardPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.3); }
+            50% { box-shadow: 0 0 20px 5px rgba(52, 199, 89, 0.2); }
+        }
+
+        .agent-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            position: relative;
+        }
+
+        .agent-icon {
+            font-size: 20px;
+            margin-right: 12px;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+        }
+
+        .agent-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .agent-role {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            font-weight: 400;
+        }
+
+        .agent-status {
+            font-size: 11px;
+            padding: 5px 12px;
+            border-radius: 50px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+        }
+
+        .agent-status.idle {
+            background: var(--glass-bg);
+            color: var(--text-secondary);
+            border: 1px solid var(--glass-border-subtle);
+        }
+
+        .agent-status.working {
+            background: linear-gradient(135deg, rgba(52, 199, 89, 0.2) 0%, rgba(48, 209, 88, 0.15) 100%);
+            color: var(--success);
+            border: 1px solid rgba(52, 199, 89, 0.3);
+            box-shadow: 0 0 15px rgba(52, 199, 89, 0.2);
+        }
+
+        .agent-status.completed {
+            background: var(--glass-bg);
+            color: var(--text-secondary);
+            border: 1px solid var(--glass-border-subtle);
+        }
+
+        /* Liquid AI Badge */
+        .ai-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 3px 8px;
+            background: linear-gradient(135deg, rgba(0, 122, 255, 0.15) 0%, rgba(94, 92, 230, 0.15) 100%);
+            color: var(--accent);
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-left: auto;
+            border: 1px solid rgba(0, 122, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Workflow Panel - Glass Card Style */
+        .workflow-panel {
+            position: relative;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--card-radius);
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            filter: var(--glass-drop-shadow);
+            backdrop-filter: brightness(1.1) blur(0px) url(#displacementFilter);
+            -webkit-backdrop-filter: brightness(1.1) blur(0px) url(#displacementFilter);
+            -webkit-transform: translate3d(0, 0, 0);
+            transform: translate3d(0, 0, 0);
+        }
+
+        .workflow-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: var(--card-radius);
+            box-shadow: var(--glass-inset-shadow);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .workflow-panel > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .workflow-controls {
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .control-group {
+            margin-bottom: 18px;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-size: 12px;
+            letter-spacing: 0.02em;
+        }
+
+        .control-group input,
+        .control-group select,
+        .control-group textarea {
+            width: 100%;
+            padding: 14px 18px;
+            border: 1px solid var(--glass-border-subtle);
+            border-radius: var(--input-radius);
+            font-size: 14px;
+            font-family: inherit;
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-primary);
+            transition: all 0.2s ease-in-out;
+            -webkit-transform: translate3d(0, 0, 0);
+            transform: translate3d(0, 0, 0);
+        }
+
+        .control-group input::placeholder,
+        .control-group textarea::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .control-group input:focus,
+        .control-group select:focus,
+        .control-group textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: rgba(0, 0, 0, 0.3);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2);
+        }
+
+        [data-theme="dark"] .control-group input:focus,
+        [data-theme="dark"] .control-group select:focus,
+        [data-theme="dark"] .control-group textarea:focus {
+            background: rgba(0, 0, 0, 0.4);
+            box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
+        }
+
+        /* Button - Glass Style */
+        .btn {
+            position: relative;
+            padding: 14px 28px;
+            border: 1px solid var(--glass-border);
+            border-radius: var(--btn-radius);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 0.01em;
+            overflow: hidden;
+            -webkit-transform: translate3d(0, 0, 0);
+            transform: translate3d(0, 0, 0);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: var(--btn-radius);
+            box-shadow: inset 3px 3px 0px -3px rgba(255, 255, 255, 0.5), inset 0 0 4px 1px rgba(255, 255, 255, 0.4);
+            pointer-events: none;
+        }
+
+        .btn > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+            color: white;
+            filter: drop-shadow(-4px -5px 20px rgba(0, 122, 255, 0.3));
+        }
+
+        .btn-primary:hover {
+            transform: translate3d(0, -2px, 0) scale(1.02);
+            filter: drop-shadow(-6px -8px 30px rgba(0, 122, 255, 0.4));
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary:disabled {
+            background: var(--glass-bg-strong);
+            color: var(--text-tertiary);
+            cursor: not-allowed;
+            filter: none;
+        }
+
+        /* Workflow Visualization - Glass Style */
+        .workflow-viz {
+            flex: 1;
+            position: relative;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            overflow-y: auto;
+            border: 1px solid var(--glass-border-subtle);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .phase {
+            position: relative;
+            background: var(--glass-bg);
+            padding: 16px 20px;
+            border-radius: 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--glass-border-subtle);
+            border-left: 4px solid var(--glass-border);
+            transition: all 0.2s ease-in-out;
+            overflow: hidden;
+        }
+
+        .phase::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 16px;
+            box-shadow: inset 3px 3px 0px -3px rgba(255, 255, 255, 0.4), inset 0 0 4px 1px rgba(255, 255, 255, 0.3);
+            pointer-events: none;
+        }
+
+        .phase > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .phase:hover {
+            border-left-color: var(--accent);
+            transform: translateX(4px);
+        }
+
+        .phase.active {
+            border-left-color: var(--accent);
+            background: var(--glass-bg-hover);
+            box-shadow: 0 0 20px rgba(0, 122, 255, 0.2);
+        }
+
+        .phase.completed {
+            border-left-color: var(--success);
+            opacity: 0.8;
+        }
+
+        .phase-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .phase-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .phase-agent {
+            font-size: 11px;
+            padding: 4px 12px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            border: 1px solid var(--glass-border-subtle);
+        }
+
+        .phase-data {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        /* Results Panel - Glass Card Style */
+        .results-panel {
+            position: relative;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--card-radius);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            filter: var(--glass-drop-shadow);
+            backdrop-filter: brightness(1.1) blur(0px) url(#displacementFilter);
+            -webkit-backdrop-filter: brightness(1.1) blur(0px) url(#displacementFilter);
+            -webkit-transform: translate3d(0, 0, 0);
+            transform: translate3d(0, 0, 0);
+        }
+
+        .results-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: var(--card-radius);
+            box-shadow: var(--glass-inset-shadow);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .results-panel > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Panel Tabs - Glass Style */
+        .panel-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 20px;
+            padding: 4px;
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border-subtle);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.2s ease-in-out;
+            font-size: 13px;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .tab.active {
+            background: var(--glass-bg-strong);
+            color: var(--text-primary);
+            box-shadow: inset 2px 2px 0px -2px rgba(255, 255, 255, 0.5), inset 0 0 4px 1px rgba(255, 255, 255, 0.3);
+        }
+
+        [data-theme="dark"] .tab.active {
+            background: var(--glass-bg-hover);
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Chat - Glass Style */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 16px;
+            padding-right: 8px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .chat-message {
+            position: relative;
+            background: var(--glass-bg);
+            padding: 14px 18px;
+            border-radius: 18px;
+            margin-bottom: 12px;
+            border: 1px solid var(--glass-border-subtle);
+            transition: all 0.2s ease-in-out;
+            overflow: hidden;
+        }
+
+        .chat-message::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 18px;
+            box-shadow: inset 3px 3px 0px -3px rgba(255, 255, 255, 0.4), inset 0 0 4px 1px rgba(255, 255, 255, 0.3);
+            pointer-events: none;
+        }
+
+        .chat-message > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .chat-message.agent {
+            background: var(--glass-bg-hover);
+            border-left: 3px solid var(--accent);
+        }
+
+        .chat-sender {
+            font-weight: 700;
+            font-size: 12px;
+            color: var(--accent);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .chat-text {
+            font-size: 14px;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /* Chat Input - Glass Style */
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 14px 18px;
+            border: 1px solid var(--glass-border-subtle);
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: var(--input-radius);
+            font-size: 14px;
+            color: var(--text-primary);
+            transition: all 0.2s ease-in-out;
+        }
+
+        .chat-input input::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .chat-input input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: rgba(0, 0, 0, 0.3);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2);
+        }
+
+        /* Results Summary - Glass Style */
+        .results-summary {
+            position: relative;
+            background: var(--glass-bg);
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--glass-border-subtle);
+            overflow: hidden;
+        }
+
+        .results-summary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 20px;
+            box-shadow: inset 4px 4px 0px -4px rgba(255, 255, 255, 0.5), inset 0 0 6px 1px rgba(255, 255, 255, 0.4);
+            pointer-events: none;
+        }
+
+        .results-summary > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--glass-border-subtle);
+            position: relative;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .result-value {
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 22px;
+            letter-spacing: -0.02em;
+            text-shadow: 0 2px 8px rgba(0, 122, 255, 0.2);
+        }
+
+        /* Lead Card - Glass Style */
+        .lead-card {
+            position: relative;
+            background: var(--glass-bg);
+            padding: 18px 20px;
+            border-radius: 18px;
+            margin-bottom: 12px;
+            border: 1px solid var(--glass-border-subtle);
+            border-left: 4px solid var(--glass-border);
+            transition: all 0.2s ease-in-out;
+            overflow: hidden;
+        }
+
+        .lead-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 18px;
+            box-shadow: inset 3px 3px 0px -3px rgba(255, 255, 255, 0.4), inset 0 0 4px 1px rgba(255, 255, 255, 0.3);
+            pointer-events: none;
+        }
+
+        .lead-card > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .lead-card:hover {
+            border-left-color: var(--accent);
+            background: var(--glass-bg-hover);
+            transform: translateX(4px);
+        }
+
+        .lead-name {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            font-size: 15px;
+            position: relative;
+        }
+
+        .lead-info {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lead-info a {
+            color: var(--accent);
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .lead-info a:hover {
+            text-decoration: underline;
+            color: var(--accent-secondary);
+        }
+
+        /* Lead Score Badge - Glass Style */
+        .lead-score {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+            color: white;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+        }
+
+        /* Liquid Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--glass-border);
+            border-radius: 10px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-tertiary);
+            background-clip: padding-box;
+        }
+
+        /* Loader - Glass Style */
+        .loader {
+            width: 44px;
+            height: 44px;
+            border: 3px solid var(--glass-border);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Empty State - Glass Style */
+        .empty-state {
+            text-align: center;
+            padding: 60px 32px;
+            color: var(--text-secondary);
+            position: relative;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 20px;
+            border: 1px solid var(--glass-border-subtle);
+            overflow: hidden;
+        }
+
+        .empty-state::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 20px;
+            box-shadow: inset 4px 4px 0px -4px rgba(255, 255, 255, 0.3), inset 0 0 6px 1px rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+        }
+
+        .empty-state > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .empty-state-icon {
+            font-size: 56px;
+            margin-bottom: 16px;
+            opacity: 0.6;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.1));
+        }
+
+        .empty-state-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .empty-state-text {
+            font-size: 14px;
+            opacity: 0.7;
+            max-width: 280px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translate3d(0, 20px, 0);
+            }
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
+
+        @keyframes glassIn {
+            from {
+                opacity: 0;
+                transform: translate3d(0, 10px, 0) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.4s ease-out;
+        }
+
+        .glass-in {
+            animation: glassIn 0.5s ease-out;
+        }
+
+        /* Responsive */
+        @media (max-width: 1400px) {
+            .main-layout {
+                grid-template-columns: 260px 1fr 340px;
+                gap: 16px;
+            }
+        }
+
+        @media (max-width: 1100px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+                height: auto;
+                gap: 16px;
+            }
+            
+            .agents-panel, .results-panel {
+                max-height: 450px;
+            }
+
+            body {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h1>
+                    <div class="logo">🤖</div>
+                    AI Lead Pool
+                </h1>
+            </div>
+            <div class="header-right">
+                <div class="theme-toggle" onclick="toggleTheme()">
+                    <span class="theme-label">Tema</span>
+                    <div class="theme-toggle-track">
+                        <div class="theme-toggle-thumb" id="themeThumb">☀️</div>
+                    </div>
+                </div>
+                <div class="status-badge idle" id="systemStatus">
+                    <span class="status-dot"></span>
+                    Sistema Pronto
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Layout -->
+        <div class="main-layout">
+            <!-- Left: Agents -->
+            <div class="agents-panel">
+                <h2>Agenti</h2>
+                <div id="agentsList"></div>
+            </div>
+
+            <!-- Center: Workflow -->
+            <div class="workflow-panel">
+                <div class="workflow-controls">
+                    <div class="control-group">
+                        <label>Richiesta</label>
+                        <textarea id="userRequest" rows="2" placeholder="Es: Trova aziende con bisogno di servizi web...">Trova aziende con alta probabilità di acquistare servizi web</textarea>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Area Geografica</label>
+                        <input type="text" id="targetArea" value="Italia" placeholder="Es: Italia, Lombardia...">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Lead Richiesti</label>
+                        <input type="number" id="maxLeads" value="20" min="5" max="50">
+                    </div>
+
+                    <button class="btn btn-primary" id="startBtn" onclick="startWorkflow()">
+                        <span>▶️</span>
+                        <span>Avvia Workflow AI</span>
+                    </button>
+                </div>
+
+                <div class="workflow-viz" id="workflowViz">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⚡</div>
+                        <div class="empty-state-title">Pronto per iniziare</div>
+                        <div class="empty-state-text">Configura e avvia il workflow AI</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Chat & Results -->
+            <div class="results-panel">
+                <div class="panel-tabs">
+                    <button class="tab active" onclick="switchTab('chat')">💬 Chat</button>
+                    <button class="tab" onclick="switchTab('results')">📊 Risultati</button>
+                </div>
+
+                <div class="tab-content active" id="chatTab">
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="chat-message agent fade-in-up">
+                            <div class="chat-sender">🤖 Sistema AI</div>
+                            <div class="chat-text">Ciao! Sono pronto ad aiutarti a trovare lead qualificati. Configura i parametri e clicca "Avvia Workflow AI".</div>
+                        </div>
+                    </div>
+                    <div class="chat-input">
+                        <input type="text" id="chatInput" placeholder="Scrivi un messaggio..." onkeypress="if(event.key==='Enter') sendChatMessage()">
+                        <button class="btn btn-primary" onclick="sendChatMessage()">➤</button>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="resultsTab">
+                    <div id="resultsContent">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📊</div>
+                            <div class="empty-state-title">Nessun risultato</div>
+                            <div class="empty-state-text">Avvia un workflow per vedere i risultati</div>
+                        </div>
+                            <div style="font-size: 12px; margin-top: 8px; opacity: 0.7;">Avvia il workflow</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket connection
+        const socket = io();
+
+        // State
+        let agents = [];
+        let currentTab = 'chat';
+
+        // Initialize
+        socket.on('connect', () => {
+            console.log('Connected to server');
+            loadAgents();
+        });
+
+        socket.on('connected', (data) => {
+            addChatMessage('System', data.message, 'agent');
+        });
+
+        // Workflow events
+        socket.on('workflow_started', (data) => {
+            document.getElementById('systemStatus').innerHTML = '<span class="status-dot"></span> In Esecuzione';
+            document.getElementById('systemStatus').className = 'status-badge running';
+            document.getElementById('startBtn').disabled = true;
+            
+            const viz = document.getElementById('workflowViz');
+            viz.innerHTML = '<div class="empty-state"><div class="loader"></div><p style="margin-top: 16px; font-size: 14px;">🧠 AI sta pensando...</p></div>';
+            
+            addChatMessage('Orchy', '🚀 Workflow avviato - AI in azione!', 'agent');
+        });
+
+        socket.on('phase_start', (data) => {
+            updateAgentStatus(data.agent, 'working');
+            addPhaseToViz(data.phase, data.agent, 'active');
+            addChatMessage(data.agent, `🔄 Inizio: ${formatPhaseName(data.phase)}`, 'agent');
+        });
+
+        socket.on('phase_complete', (data) => {
+            updateAgentStatus(data.agent, 'completed');
+            updatePhaseInViz(data.phase, 'completed', data.data);
+            
+            let message = `✅ Completato: ${formatPhaseName(data.phase)}`;
+            if (data.data.sectors_count) message += ` (${data.data.sectors_count} settori)`;
+            if (data.data.leads_found) message += ` (${data.data.leads_found} lead)`;
+            if (data.data.qualified_count) message += ` (${data.data.qualified_count} qualificati)`;
+            if (data.data.proposals_generated) message += ` (${data.data.proposals_generated} proposte)`;
+            if (data.data.final_leads) message += ` (${data.data.final_leads} finali)`;
+            
+            addChatMessage(data.agent, message, 'agent');
+        });
+
+        socket.on('workflow_completed', (data) => {
+            console.log('📊 WORKFLOW COMPLETED:', data);
+            document.getElementById('systemStatus').innerHTML = '<span class="status-dot"></span> Completato';
+            document.getElementById('systemStatus').className = 'status-badge idle';
+            document.getElementById('startBtn').disabled = false;
+            
+            // Aggiorna workflowViz per rimuovere "AI sta pensando..."
+            const viz = document.getElementById('workflowViz');
+            if (viz.innerHTML.includes('AI sta pensando')) {
+                viz.innerHTML = '<div class="empty-state"><div class="empty-state-icon">✅</div><div class="empty-state-title">Workflow Completato!</div><div class="empty-state-text">Vedi i risultati nella tab Risultati</div></div>';
+            }
+            
+            const leadsCount = data.results?.final_leads_count || 0;
+            const totalValue = data.results?.total_value || 0;
+            
+            addChatMessage('SmartScraper', `🎉 Workflow completato: ${leadsCount} lead trovati (€${totalValue.toLocaleString()})`, 'agent');
+            
+            if (data.leads && data.leads.length > 0) {
+                displayResults(data.results, data.leads);
+                switchTab('results');
+            } else {
+                addChatMessage('System', '⚠️ Nessun lead trovato. Prova con una query diversa.', 'agent');
+                viz.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-title">Nessun lead trovato</div><div class="empty-state-text">Prova con una query diversa</div></div>';
+            }
+        });
+
+        socket.on('workflow_error', (data) => {
+            document.getElementById('systemStatus').innerHTML = '<span class="status-dot"></span> Errore';
+            document.getElementById('systemStatus').className = 'status-badge idle';
+            document.getElementById('startBtn').disabled = false;
+            
+            // Aggiorna workflowViz per mostrare errore
+            const viz = document.getElementById('workflowViz');
+            viz.innerHTML = '<div class="empty-state"><div class="empty-state-icon">❌</div><div class="empty-state-title">Errore</div><div class="empty-state-text">' + data.message + '</div></div>';
+            
+            addChatMessage('System', `❌ Errore: ${data.message}`, 'agent');
+        });
+
+        socket.on('chat_response', (data) => {
+            addChatMessage(data.agent, data.message, 'agent');
+        });
+
+        // Functions
+        
+        // Theme Toggle
+        function toggleTheme() {
+            const html = document.documentElement;
+            const thumb = document.getElementById('themeThumb');
+            const currentTheme = html.getAttribute('data-theme');
+            
+            if (currentTheme === 'dark') {
+                html.removeAttribute('data-theme');
+                thumb.textContent = '☀️';
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.setAttribute('data-theme', 'dark');
+                thumb.textContent = '🌙';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+        
+        // Load saved theme
+        (function() {
+            const savedTheme = localStorage.getItem('theme');
+            const thumb = document.getElementById('themeThumb');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                if (thumb) thumb.textContent = '🌙';
+            }
+        })();
+        
+        async function loadAgents() {
+            const response = await fetch('/api/agents');
+            agents = await response.json();
+            renderAgents();
+        }
+
+        function renderAgents() {
+            const container = document.getElementById('agentsList');
+            container.innerHTML = agents.map(agent => `
+                <div class="agent-card fade-in-up" data-agent="${agent.id}">
+                    <div class="agent-header">
+                        <div class="agent-icon">${agent.icon}</div>
+                        <div class="agent-name">${agent.name}</div>
+                        ${agent.ai_powered ? '<span class="ai-badge">✨ AI</span>' : ''}
+                    </div>
+                    <div class="agent-role">${agent.role}</div>
+                    <div class="agent-status idle" id="status-${agent.id}">
+                        <span class="status-dot" style="width:6px;height:6px;border-radius:50%;background:currentColor"></span>
+                        Pronto
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateAgentStatus(agentName, status) {
+            const agentId = agentName.toLowerCase();
+            const statusEl = document.getElementById(`status-${agentId}`);
+            if (statusEl) {
+                statusEl.className = `agent-status ${status}`;
+                statusEl.textContent = status === 'working' ? 'In Esecuzione' : 
+                                       status === 'completed' ? 'Completato' : 'Pronto';
+            }
+            
+            const card = document.querySelector(`[data-agent="${agentId}"]`);
+            if (card) {
+                card.className = `agent-card ${status}`;
+            }
+        }
+
+        function startWorkflow() {
+            const userRequest = document.getElementById('userRequest').value;
+            const targetArea = document.getElementById('targetArea').value;
+            const maxLeads = parseInt(document.getElementById('maxLeads').value);
+            
+            socket.emit('start_workflow', {
+                user_request: userRequest,
+                target_area: targetArea,
+                target_sectors: [],
+                max_leads: maxLeads
+            });
+        }
+
+        function addPhaseToViz(phase, agent, status) {
+            const viz = document.getElementById('workflowViz');
+            if (viz.innerHTML.includes('Pronto per iniziare')) {
+                viz.innerHTML = '';
+            }
+            
+            const phaseEl = document.createElement('div');
+            phaseEl.className = `phase ${status}`;
+            phaseEl.id = `phase-${phase}`;
+            phaseEl.innerHTML = `
+                <div class="phase-header">
+                    <div class="phase-title">${formatPhaseName(phase)}</div>
+                    <div class="phase-agent">${agent}</div>
+                </div>
+                <div class="phase-data" id="phase-data-${phase}">In esecuzione...</div>
+            `;
+            viz.appendChild(phaseEl);
+            viz.scrollTop = viz.scrollHeight;
+        }
+
+        function updatePhaseInViz(phase, status, data) {
+            const phaseEl = document.getElementById(`phase-${phase}`);
+            if (phaseEl) {
+                phaseEl.className = `phase ${status}`;
+                const dataEl = document.getElementById(`phase-data-${phase}`);
+                if (dataEl) {
+                    dataEl.innerHTML = Object.entries(data)
+                        .map(([key, value]) => `${formatKey(key)}: <strong>${formatValue(key, value)}</strong>`)
+                        .join('<br>');
+                }
+            }
+        }
+
+        function formatPhaseName(phase) {
+            const names = {
+                'market_analysis': 'Analisi Mercato',
+                'opportunity_scanning': 'Scansione Opportunità',
+                'pricing_analysis': 'Analisi Pricing',
+                'lead_qualification': 'Qualificazione Lead',
+                'proposal_generation': 'Generazione Proposte',
+                'final_selection': 'Selezione Finale',
+                'report_generation': 'Generazione Report'
+            };
+            return names[phase] || phase;
+        }
+
+        function formatKey(key) {
+            const keys = {
+                'sectors_count': 'Settori',
+                'leads_found': 'Lead Trovati',
+                'leads_analyzed': 'Lead Analizzati',
+                'total_value': 'Valore Totale',
+                'qualified_count': 'Lead Qualificati',
+                'qualification_rate': 'Tasso Qualificazione',
+                'proposals_generated': 'Proposte',
+                'final_leads': 'Lead Finali'
+            };
+            return keys[key] || key;
+        }
+
+        function formatValue(key, value) {
+            if (key === 'total_value') return `€${value.toLocaleString()}`;
+            if (key === 'qualification_rate') return `${value.toFixed(1)}%`;
+            return value;
+        }
+
+        function addChatMessage(sender, message, type = 'user') {
+            const container = document.getElementById('chatMessages');
+            const messageEl = document.createElement('div');
+            messageEl.className = `chat-message ${type}`;
+            
+            messageEl.innerHTML = `
+                <div class="chat-sender">${sender}</div>
+                <div class="chat-text">${message}</div>
+            `;
+            
+            container.appendChild(messageEl);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                addChatMessage('Tu', message, 'user');
+                socket.emit('chat_message', { message });
+                input.value = '';
+            }
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            
+            // Update tabs
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+            
+            // Update content
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(`${tab}Tab`).classList.add('active');
+        }
+
+        function displayResults(results, leads) {
+            console.log('📋 DISPLAY RESULTS:', results, leads);
+            const container = document.getElementById('resultsContent');
+            
+            const leadsCount = results?.final_leads_count || leads?.length || 0;
+            const proposalsCount = results?.proposals_count || leadsCount;
+            const totalValue = results?.total_value || 0;
+            
+            container.innerHTML = `
+                <div class="results-summary">
+                    <div class="result-item">
+                        <span class="result-label">Lead REALI Trovati</span>
+                        <span class="result-value">${leadsCount}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Proposte</span>
+                        <span class="result-value">${proposalsCount}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Valore Totale</span>
+                        <span class="result-value">€${totalValue.toLocaleString()}</span>
+                    </div>
+                </div>
+                
+                <h3 style="margin: 20px 0 12px 0; font-size: 14px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em;">🏢 Aziende Trovate (Dati Reali)</h3>
+                <div id="leadsList" style="max-height: 400px; overflow-y: auto;"></div>
+            `;
+            
+            const leadsList = document.getElementById('leadsList');
+            
+            if (!leads || leads.length === 0) {
+                leadsList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Nessun lead trovato</p>';
+                return;
+            }
+            
+            leadsList.innerHTML = leads.map(lead => {
+                const nome = lead.azienda || lead.company_name || 'N/A';
+                const score = lead.score_totale || lead.total_score || 50;
+                const indirizzo = lead.indirizzo || lead.address || lead.citta || lead.city || 'N/A';
+                const settore = lead.settore || lead.sector || 'N/A';
+                const telefono = lead.telefono || lead.phone || '';
+                const email = lead.email || '';
+                const sito = lead.sito_web || lead.website || '';
+                const budgetMin = lead.budget_min || lead.estimated_budget_min || 0;
+                const budgetMax = lead.budget_max || lead.estimated_budget_max || 0;
+                const urgenza = lead.urgenza || lead.urgency_score || 50;
+                const problemi = lead.problemi || lead.problems || [];
+                
+                return `
+                <div class="lead-card" style="margin-bottom: 12px; padding: 16px; border-radius: 12px; background: var(--bg-secondary); border: 1px solid var(--border);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        <div class="lead-name" style="font-weight: 600; font-size: 15px;">${nome}</div>
+                        <span class="lead-score" style="background: ${score > 70 ? 'var(--success)' : score > 50 ? 'var(--accent)' : '#f59e0b'}; color: white; padding: 4px 10px; border-radius: 12px; font-size: 12px;">Score: ${score}</span>
+                    </div>
+                    <div class="lead-info" style="margin-top: 8px; font-size: 13px; color: var(--text-secondary);">
+                        📍 ${indirizzo}
+                    </div>
+                    <div class="lead-info" style="font-size: 13px; color: var(--text-secondary);">
+                        🏷️ ${settore}
+                    </div>
+                    ${telefono ? `<div class="lead-info" style="font-size: 13px; color: var(--text-secondary);">☎️ <a href="tel:${telefono}" style="color: var(--accent);">${telefono}</a></div>` : ''}
+                    ${email ? `<div class="lead-info" style="font-size: 13px; color: var(--text-secondary);">📧 <a href="mailto:${email}" style="color: var(--accent);">${email}</a></div>` : ''}
+                    ${sito ? `<div class="lead-info" style="font-size: 13px; color: var(--text-secondary);">🌐 <a href="${sito}" target="_blank" style="color: var(--accent);">${sito}</a></div>` : '<div class="lead-info" style="font-size: 13px; color: #ef4444;">❌ NESSUN SITO WEB</div>'}
+                    <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+                        <div style="font-size: 12px; color: var(--text-secondary);">
+                            💰 Budget: <strong>€${budgetMin.toLocaleString()} - €${budgetMax.toLocaleString()}</strong>
+                        </div>
+                        <div style="font-size: 12px; color: var(--text-secondary);">
+                            🎯 Urgenza: <strong style="color: ${urgenza > 70 ? '#ef4444' : urgenza > 50 ? '#f59e0b' : 'var(--success)'};">${urgenza}%</strong>
+                        </div>
+                        ${problemi && problemi.length > 0 ? `
+                        <div style="margin-top: 8px;">
+                            <div style="font-size: 11px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">⚠️ Problemi:</div>
+                            ${problemi.map(p => `<span style="display: inline-block; font-size: 10px; background: #fee2e2; color: #dc2626; padding: 2px 6px; border-radius: 4px; margin: 2px;">${p}</span>`).join('')}
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `}).join('');
+        }
+    </script>
+</body>
+</html>

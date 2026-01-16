@@ -1,0 +1,11 @@
+# AI Lead Pool - Requirements
+# 
+# Versione base: usa solo librerie standard Python
+# Nessuna dipendenza esterna richiesta per la demo
+#
+# Per funzionalità avanzate future (opzionali):
+# requests>=2.31.0        # Per chiamate API
+# beautifulsoup4>=4.12.0  # Per web scraping
+# pandas>=2.0.0           # Per analisi dati avanzata
+# openpyxl>=3.1.0         # Per export Excel
+# python-dotenv>=1.0.0    # Per gestione variabili ambiente
